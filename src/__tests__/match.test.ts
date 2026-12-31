@@ -1,6 +1,6 @@
-import { answeringPlayer, answerQuestion, nextTurn, ranking, resolveCard } from '@/game/match';
+import { answeringPlayer, answerQuestion, createMatch, emptyHistory, nextTurn, ranking, resolveCard } from '@/game/match';
 
-import { newMatch, playToEnd, right, wrong } from '@/test-support/helpers';
+import { config, newMatch, playToEnd, right, wrong } from '@/test-support/helpers';
 
 describe('turnos e pontuação', () => {
   it('dá 2 pontos a quem acerta na própria vez e passa para a próxima pessoa', () => {
@@ -29,15 +29,35 @@ describe('turnos e pontuação', () => {
   });
 
   it('vale 2 pontos no modo casal quando o tema é o favorito do parceiro', () => {
-    let match = newMatch({ mode: 'couple', players: ['Ele', 'Ela'], totalTurns: 6 });
+    let match = newMatch({ mode: 'couple', players: ['Ele', 'Ela'], totalTurns: 20 });
     const points: number[] = [];
     while (match.phase !== 'result') {
       points.push(match.turn!.points);
       match = nextTurn(right(match));
     }
-    // Turnos 5 e 6 são do "território do parceiro".
-    expect(points.slice(4)).toEqual([2, 2]);
-    expect(points[0]).toBe(1);
+    // Em 20 turnos, 4 são do "território do parceiro", em qualquer ordem.
+    expect(points.filter((value) => value === 2)).toHaveLength(4);
+    expect(points.filter((value) => value === 1)).toHaveLength(16);
+  });
+});
+
+describe('sorteio antes de começar', () => {
+  const themes = (random: () => number) => {
+    let match = createMatch(config({ categories: ['Frieren', 'Berserk', 'Naruto', 'Bleach'], totalTurns: 4 }), emptyHistory, random);
+    const played: string[] = [];
+    while (match.phase !== 'result') {
+      played.push(match.turn!.question.category);
+      match = nextTurn(right(match), random);
+    }
+    return played;
+  };
+
+  it('passa por todas as categorias escolhidas, em ordem que muda de uma partida para outra', () => {
+    const first = themes(() => 0);
+    const second = themes(() => 0.99);
+    expect(new Set(first).size).toBe(4);
+    expect(new Set(second).size).toBe(4);
+    expect(first).not.toEqual(second);
   });
 });
 
@@ -74,8 +94,8 @@ describe('entradas inválidas', () => {
 
 describe('cartas e resultado', () => {
   it('mostra uma carta a cada duas voltas e soma os pontos de quem acertou', () => {
-    let match = newMatch({ players: ['Ana', 'Bia'], totalTurns: 6, cardsEnabled: true });
-    for (let turn = 0; turn < 4; turn++) match = nextTurn(right(match));
+    let match = newMatch({ totalTurns: 9, cardsEnabled: true });
+    for (let turn = 0; turn < 6; turn++) match = nextTurn(right(match));
     expect(match.phase).toBe('card');
     const before = match.scores[1];
     const after = resolveCard(match, 1, 2);
@@ -86,6 +106,10 @@ describe('cartas e resultado', () => {
   it('no modo casal entrega uma carta para cada um', () => {
     const { cards } = playToEnd(newMatch({ mode: 'couple', players: ['Ele', 'Ela'], totalTurns: 12, cardsEnabled: true }));
     expect(cards).toBe(2);
+  });
+
+  it('não mostra carta da galera quando só há duas pessoas', () => {
+    expect(playToEnd(newMatch({ players: ['Ana', 'Bia'], totalTurns: 12, cardsEnabled: true })).cards).toBe(0);
   });
 
   it('não mostra cartas quando desligadas', () => {

@@ -1,7 +1,7 @@
 import { cardDecks, Question } from './bank';
 import { pickQuestion } from './picker';
 import { Random, shuffle } from './random';
-import { cardSchedule, categoriesForTurn, MatchConfig, pointsFor } from './rules';
+import { cardSchedule, categoriesForTurn, MatchConfig, pointsFor, shuffledOrder } from './rules';
 
 export type History = { questions: string[]; cards: string[] };
 
@@ -25,6 +25,8 @@ export type Match = {
   turn: Turn | null;
   card: { target: number; text: string } | null;
   cardDeck: string[];
+  /** Sequência de temas, embaralhada ao criar a partida. */
+  order: string[];
   cardsShown: number;
   playedIds: string[];
   history: History;
@@ -54,6 +56,7 @@ export function createMatch(config: MatchConfig, history: History, random: Rando
       turn: null,
       card: null,
       cardDeck,
+      order: shuffledOrder(config, random),
       cardsShown: 0,
       playedIds: [],
       history,
@@ -67,11 +70,12 @@ function proceed(match: Match, random: Random): Match {
   const { config, turnIndex } = match;
   if (turnIndex >= config.totalTurns) return { ...match, phase: 'result', turn: null, card: null };
 
-  const { everyTurns, cardsPerStop } = cardSchedule(config);
-  const cardsDue = Math.floor(turnIndex / everyTurns) * cardsPerStop;
-  if (config.cardsEnabled && match.cardsShown < cardsDue) return showCard(match);
+  const schedule = cardSchedule(config);
+  if (schedule && match.cardsShown < Math.floor(turnIndex / schedule.everyTurns) * schedule.cardsPerStop) {
+    return showCard(match);
+  }
 
-  const { preferred, fallback } = categoriesForTurn(config, turnIndex);
+  const { preferred, fallback } = categoriesForTurn(config, turnIndex, match.order);
   const picked = pickQuestion({
     preferred,
     fallback,

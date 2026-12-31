@@ -53,29 +53,37 @@ export function MatchView({ config, onExit }: { config: MatchConfig; onExit: () 
   const name = (player: number) => config.players[player];
 
   return (
-    <Screen>
+    <Screen top>
       <Scoreboard match={match} />
 
       {phase === 'question' && turn && (
         <Card>
+          <Text numberOfLines={1} style={[styles.category, { fontSize: size(14) }]}>
+            {turn.question.category}
+          </Text>
           <Row>
-            <Text style={[styles.category, { fontSize: size(14) }]}>{turn.question.category}</Text>
             <Body bold>{turn.stealing ? 'Roubo: 1 pt' : `Vale ${turn.points} pt${turn.points > 1 ? 's' : ''}`}</Body>
             <Body>{`${match.turnIndex + 1} / ${config.totalTurns}`}</Body>
           </Row>
-          <Body>{turn.finished ? 'Resposta' : `${turn.stealing ? 'Roubo' : 'Vez'} de ${name(answeringPlayer(match))}`}</Body>
+          <Body singleLine>{turn.finished ? 'Resposta' : `${turn.stealing ? 'Roubo' : 'Vez'} de ${name(answeringPlayer(match))}`}</Body>
           <QuestionText>{turn.question.prompt}</QuestionText>
           <Options match={match} onAnswer={answer} />
-          <View accessibilityLiveRegion="polite">
+          {/* Altura reservada para a mensagem e o botão: nada se move ao responder. */}
+          <View accessibilityLiveRegion="polite" style={{ minHeight: size(42), justifyContent: 'center' }}>
             <Body bold center>{turnMessage(match)}</Body>
           </View>
-          {turn.finished && (
+          <View
+            aria-hidden={!turn.finished}
+            accessibilityElementsHidden={!turn.finished}
+            importantForAccessibility={turn.finished ? 'auto' : 'no-hide-descendants'}
+            style={{ opacity: turn.finished ? 1 : 0 }}>
             <Button
               variant="primary"
+              disabled={!turn.finished}
               label={match.turnIndex + 1 >= config.totalTurns ? 'Ver resultado' : 'Próxima'}
               onPress={() => setMatch((current) => current && nextTurn(current))}
             />
-          )}
+          </View>
         </Card>
       )}
 
@@ -109,7 +117,7 @@ function Scoreboard({ match }: { match: Match }) {
           key={player}
           accessibilityLabel={`${match.config.players[player]}: ${score} pontos`}
           style={[styles.score, { padding: size(6), borderRadius: size(12) }, player === active && styles.scoreActive]}>
-          <Body light center>
+          <Body light center singleLine>
             {match.config.players[player]}
           </Body>
           <Text style={[styles.points, { fontSize: size(22) }]}>{score}</Text>
@@ -216,7 +224,7 @@ function Result({ match, onRematch, onExit }: { match: Match; onRematch: () => v
 }
 
 const styles = StyleSheet.create({
-  category: { backgroundColor: colors.ruby, color: '#fff', fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  category: { alignSelf: 'flex-start', backgroundColor: colors.ruby, color: '#fff', fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   score: { flexGrow: 1, flexBasis: 100, borderWidth: 2, borderColor: '#ffffff30' },
   scoreActive: { borderColor: colors.gold, backgroundColor: '#f2c14e22' },
   points: { color: colors.gold, fontWeight: '900', textAlign: 'center' },

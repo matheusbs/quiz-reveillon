@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { MatchView } from '@/components/MatchView';
 import { Body, Button, Card, Field, Row, Screen, Title } from '@/components/ui';
 import { categories, categoryGroups } from '@/game/bank';
-import { MatchConfig, maxTurnsPerPlayer } from '@/game/rules';
+import { MatchConfig, maxTurnsPerPlayer, MIN_PLAYERS_FOR_PARTY_CARDS } from '@/game/rules';
 import {
   loadPartySettings,
   MAX_NAME_LENGTH,
@@ -33,6 +33,7 @@ export default function PartyScreen() {
   const selected = new Set(settings.categories);
   const update = (changes: Partial<PartySettings>) => setSettings({ ...settings, ...changes });
   const inGroup = categories.filter((category) => category.group === group);
+  const cardsAvailable = names.length >= MIN_PLAYERS_FOR_PARTY_CARDS;
   const perPlayer = Math.min(questionsPerPlayer, maxTurnsPerPlayer(settings.categories, names.length));
 
   const toggle = (categoryNames: string[], enabled: boolean) => {
@@ -113,7 +114,12 @@ export default function PartyScreen() {
           {PER_PLAYER_CHOICES.map((value) => (
             <Button key={value} label={String(value)} selected={value === questionsPerPlayer} onPress={() => update({ questionsPerPlayer: value })} />
           ))}
-          <Button label={`Cartas: ${cardsEnabled ? 'ligadas' : 'desligadas'}`} selected={cardsEnabled} onPress={() => update({ cardsEnabled: !cardsEnabled })} />
+          <Button
+            label={cardsAvailable ? `Cartas: ${cardsEnabled ? 'ligadas' : 'desligadas'}` : 'Cartas: a partir de 3 pessoas'}
+            selected={cardsAvailable && cardsEnabled}
+            disabled={!cardsAvailable}
+            onPress={() => update({ cardsEnabled: !cardsEnabled })}
+          />
         </Row>
         <Body bold center>
           {perPlayer < 1 ? 'Escolha mais categorias para começar.' : `${selected.size} categorias · ${perPlayer} perguntas por pessoa`}

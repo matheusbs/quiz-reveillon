@@ -22,11 +22,11 @@ export function useScale() {
   return { isLarge, size: (value: number) => Math.round(value * factor) };
 }
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, top }: { children: ReactNode; top?: boolean }) {
   const { size } = useScale();
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.scroll, { padding: size(12) }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.scroll, top && styles.scrollTop, { padding: size(12) }]} keyboardShouldPersistTaps="handled">
         <View style={{ width: '100%', maxWidth: size(720), gap: size(10) }}>{children}</View>
       </ScrollView>
     </SafeAreaView>
@@ -47,10 +47,13 @@ export function Title({ children }: { children: ReactNode }) {
   );
 }
 
-export function Body({ children, bold, light, center }: { children: ReactNode; bold?: boolean; light?: boolean; center?: boolean }) {
+type BodyProps = { children: ReactNode; bold?: boolean; light?: boolean; center?: boolean; singleLine?: boolean };
+
+export function Body({ children, bold, light, center, singleLine }: BodyProps) {
   const { size } = useScale();
   return (
     <Text
+      numberOfLines={singleLine ? 1 : undefined}
       style={{
         fontSize: size(15),
         lineHeight: size(21),
@@ -130,6 +133,7 @@ export function Row({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  scrollTop: { justifyContent: 'flex-start' },
   card: { backgroundColor: colors.card, borderTopWidth: 6, borderTopColor: colors.ruby },
   title: { color: colors.gold, fontWeight: '800', textAlign: 'center' },
   button: { backgroundColor: colors.sand, borderWidth: 2, borderColor: 'transparent', justifyContent: 'center' },
