@@ -39,3 +39,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# segredos e relatórios
+.env
+.env.*
+*.keystore
+google-services.json
+GoogleService-Info.plist
+coverage/

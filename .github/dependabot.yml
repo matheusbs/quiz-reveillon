@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Pacotes do Expo seguem o SDK: atualize com "npx expo install --fix".
+    ignore:
+      - dependency-name: "expo*"
+      - dependency-name: "react*"
