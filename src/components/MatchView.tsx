@@ -53,7 +53,7 @@ export function MatchView({ config, onExit }: { config: MatchConfig; onExit: () 
   const name = (player: number) => config.players[player];
 
   return (
-    <Screen top>
+    <Screen>
       <Scoreboard match={match} />
 
       {phase === 'question' && turn && (
@@ -66,7 +66,9 @@ export function MatchView({ config, onExit }: { config: MatchConfig; onExit: () 
             <Body>{`${match.turnIndex + 1} / ${config.totalTurns}`}</Body>
           </Row>
           <Body singleLine>{turn.finished ? 'Resposta' : `${turn.stealing ? 'Roubo' : 'Vez'} de ${name(answeringPlayer(match))}`}</Body>
-          <QuestionText>{turn.question.prompt}</QuestionText>
+          <View style={styles.question}>
+            <QuestionText>{turn.question.prompt}</QuestionText>
+          </View>
           <Options match={match} onAnswer={answer} />
           {/* Altura reservada para a mensagem e o botão: nada se move ao responder. */}
           <View accessibilityLiveRegion="polite" style={{ minHeight: size(42), justifyContent: 'center' }}>
@@ -129,30 +131,38 @@ function Scoreboard({ match }: { match: Match }) {
 
 function QuestionText({ children }: { children: string }) {
   const { size } = useScale();
-  return <Text style={{ fontSize: size(20), fontWeight: '800', color: colors.ink }}>{children}</Text>;
+  return <Text style={{ fontSize: size(28), fontWeight: '800', color: colors.ink, textAlign: 'center' }}>{children}</Text>;
 }
 
 function Options({ match, onAnswer }: { match: Match; onAnswer: (option: string) => void }) {
-  const { isLarge, size } = useScale();
+  const { isWide, size } = useScale();
   const turn = match.turn!;
+  const perRow = isWide ? 2 : 1;
+  const rows = Array.from({ length: Math.ceil(turn.options.length / perRow) }, (_, row) =>
+    turn.options.slice(row * perRow, (row + 1) * perRow),
+  );
   return (
     <View style={[styles.options, { gap: size(8) }]}>
-      {turn.options.map((option, index) => {
-        const wrong = turn.wrongPicks.includes(option);
-        const correct = turn.finished && option === turn.question.correct;
-        return (
-          <View key={option} style={{ width: isLarge ? '48.5%' : '100%' }}>
-            <Button
-              variant="option"
-              label={`${index + 1}. ${option}`}
-              accessibilityLabel={option}
-              tone={correct ? 'correct' : wrong ? 'wrong' : undefined}
-              disabled={turn.finished || wrong}
-              onPress={() => onAnswer(option)}
-            />
-          </View>
-        );
-      })}
+      {rows.map((row, rowIndex) => (
+        <View key={rowIndex} style={[styles.optionRow, { gap: size(8), minHeight: size(44), maxHeight: size(120) }]}>
+          {row.map((option, column) => {
+            const wrong = turn.wrongPicks.includes(option);
+            const correct = turn.finished && option === turn.question.correct;
+            return (
+              <Button
+                key={option}
+                variant="option"
+                label={`${rowIndex * perRow + column + 1}. ${option}`}
+                accessibilityLabel={option}
+                tone={correct ? 'correct' : wrong ? 'wrong' : undefined}
+                disabled={turn.finished || wrong}
+                onPress={() => onAnswer(option)}
+                style={styles.option}
+              />
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -228,5 +238,8 @@ const styles = StyleSheet.create({
   score: { flexGrow: 1, flexBasis: 100, borderWidth: 2, borderColor: '#ffffff30' },
   scoreActive: { borderColor: colors.gold, backgroundColor: '#f2c14e22' },
   points: { color: colors.gold, fontWeight: '900', textAlign: 'center' },
-  options: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  question: { flexGrow: 1, justifyContent: 'center' },
+  options: { flexGrow: 2 },
+  optionRow: { flexGrow: 1, flexDirection: 'row' },
+  option: { flex: 1 },
 });

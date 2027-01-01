@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
+import { View } from 'react-native';
 
-import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Screen, Title, useScale } from '@/components/ui';
 
 export default function HomeScreen() {
+  const { isWide, size } = useScale();
   return (
     <Screen>
       <Head>
@@ -13,8 +15,10 @@ export default function HomeScreen() {
       <Title>Quiz de Réveillon</Title>
       <Card>
         <Body center>Todos jogam no mesmo aparelho, cada um na sua vez.</Body>
-        <Button variant="primary" label="Duelo do casal" onPress={() => router.push('/casal')} />
-        <Button variant="primary" label="Quiz com amigos" onPress={() => router.push('/amigos')} />
+        <View style={{ flexGrow: 1, flexDirection: isWide ? 'row' : 'column', gap: size(12) }}>
+          <Button variant="primary" label="Duelo do casal" style={{ flex: 1 }} onPress={() => router.push('/casal')} />
+          <Button variant="primary" label="Quiz com amigos" style={{ flex: 1 }} onPress={() => router.push('/amigos')} />
+        </View>
       </Card>
     </Screen>
   );

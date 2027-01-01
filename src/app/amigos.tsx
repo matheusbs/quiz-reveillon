@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MatchView } from '@/components/MatchView';
 import { Body, Button, Card, Field, Row, Screen, Title, useScale } from '@/components/ui';
@@ -19,7 +19,7 @@ export default function PartyScreen() {
   const [settings, setSettings] = useState<PartySettings | null>(null);
   const [group, setGroup] = useState(categoryGroups[0]);
   const [config, setConfig] = useState<MatchConfig | null>(null);
-  const { size } = useScale();
+  const { isWide, size } = useScale();
 
   useEffect(() => {
     loadPartySettings().then(setSettings);
@@ -56,43 +56,45 @@ export default function PartyScreen() {
       categories: settings.categories,
     });
 
-  return (
-    <Screen top>
-      <Title>Quiz com amigos</Title>
-      <Card>
-        <Row>
-          <Body bold>Quem vai jogar</Body>
-          {names.length < MAX_PLAYERS && <Button label="+ Adicionar pessoa" onPress={() => update({ names: [...names, ''] })} />}
-        </Row>
-        <Row>
-          {names.map((name, index) => (
-            <Row key={index}>
-              <Field
-                accessibilityLabel={`Nome da pessoa ${index + 1}`}
-                placeholder={`Jogador ${index + 1}`}
-                maxLength={MAX_NAME_LENGTH}
-                value={name}
-                onChangeText={(value) => update({ names: names.map((old, position) => (position === index ? value : old)) })}
+  const players = (
+    <View style={{ gap: size(6) }}>
+      <View style={styles.header}>
+        <Body bold>Quem vai jogar</Body>
+        {names.length < MAX_PLAYERS && <Button label="+ Adicionar pessoa" onPress={() => update({ names: [...names, ''] })} />}
+      </View>
+      <View style={[styles.names, { gap: size(6) }]}>
+        {names.map((name, index) => (
+          <View key={index} style={[styles.name, { gap: size(4) }]}>
+            <Field
+              accessibilityLabel={`Nome da pessoa ${index + 1}`}
+              placeholder={`Jogador ${index + 1}`}
+              maxLength={MAX_NAME_LENGTH}
+              value={name}
+              onChangeText={(value) => update({ names: names.map((old, position) => (position === index ? value : old)) })}
+            />
+            {names.length > 2 && (
+              <Button
+                label="✕"
+                accessibilityLabel={`Remover pessoa ${index + 1}`}
+                onPress={() => update({ names: names.filter((_, position) => position !== index) })}
               />
-              {names.length > 2 && (
-                <Button
-                  label="✕"
-                  accessibilityLabel={`Remover pessoa ${index + 1}`}
-                  onPress={() => update({ names: names.filter((_, position) => position !== index) })}
-                />
-              )}
-            </Row>
-          ))}
-        </Row>
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 
-        <Body bold>Categorias</Body>
-        <Row>
-          {categoryGroups.map((item) => (
-            <Button key={item} label={item} selected={item === group} onPress={() => setGroup(item)} />
-          ))}
-        </Row>
-        {/* Altura fixa: trocar de aba não move o resto da tela. */}
-        <ScrollView key={group} nestedScrollEnabled style={{ height: size(200) }}>
+  const categoryPicker = (
+    <View style={[styles.grow, { gap: size(6) }]}>
+      <Row>
+        {categoryGroups.map((item) => (
+          <Button key={item} label={item} selected={item === group} onPress={() => setGroup(item)} style={styles.stretch} />
+        ))}
+      </Row>
+      {/* Ocupa o espaço que sobrar; trocar de aba não move o resto da tela. */}
+      <View style={{ flexGrow: 1, minHeight: size(90) }}>
+        <ScrollView key={group} nestedScrollEnabled style={StyleSheet.absoluteFill}>
           <Row>
             {inGroup.map((category) => {
               const checked = selected.has(category.name);
@@ -103,35 +105,77 @@ export default function PartyScreen() {
                   accessibilityLabel={category.name}
                   selected={checked}
                   onPress={() => toggle([category.name], !checked)}
+                  style={styles.stretch}
                 />
               );
             })}
           </Row>
         </ScrollView>
-        <Row>
-          <Button label="Marcar aba toda" onPress={() => toggle(inGroup.map((category) => category.name), true)} />
-          <Button label="Desmarcar aba" onPress={() => toggle(inGroup.map((category) => category.name), false)} />
-          <Button label="Desmarcar tudo" onPress={() => update({ categories: [] })} />
-        </Row>
+      </View>
+      <Row>
+        <Button label="Marcar aba" onPress={() => toggle(inGroup.map((category) => category.name), true)} style={styles.stretch} />
+        <Button label="Desmarcar aba" onPress={() => toggle(inGroup.map((category) => category.name), false)} style={styles.stretch} />
+        <Button label="Desmarcar tudo" onPress={() => update({ categories: [] })} style={styles.stretch} />
+      </Row>
+    </View>
+  );
 
-        <Body bold>Perguntas por pessoa</Body>
-        <Row>
-          {PER_PLAYER_CHOICES.map((value) => (
-            <Button key={value} label={String(value)} selected={value === questionsPerPlayer} onPress={() => update({ questionsPerPlayer: value })} />
-          ))}
-          <Button
-            label={cardsAvailable ? `Cartas: ${cardsEnabled ? 'ligadas' : 'desligadas'}` : 'Cartas: a partir de 3 pessoas'}
-            selected={cardsAvailable && cardsEnabled}
-            disabled={!cardsAvailable}
-            onPress={() => update({ cardsEnabled: !cardsEnabled })}
-          />
-        </Row>
-        <Body bold center>
-          {perPlayer < 1 ? 'Escolha mais categorias para começar.' : `${selected.size} categorias · ${perPlayer} perguntas por pessoa`}
-        </Body>
-        <Button variant="primary" label="Começar 🥂" disabled={perPlayer < 1} onPress={start} />
+  const controls = (
+    <View style={{ gap: size(6) }}>
+      <Body bold>Perguntas por pessoa</Body>
+      <Row>
+        {PER_PLAYER_CHOICES.map((value) => (
+          <Button key={value} label={String(value)} selected={value === questionsPerPlayer} onPress={() => update({ questionsPerPlayer: value })} style={styles.stretch} />
+        ))}
+      </Row>
+      <Button
+        label={cardsAvailable ? `Cartas: ${cardsEnabled ? 'ligadas' : 'desligadas'}` : 'Cartas: a partir de 3 pessoas'}
+        selected={cardsAvailable && cardsEnabled}
+        disabled={!cardsAvailable}
+        onPress={() => update({ cardsEnabled: !cardsEnabled })}
+      />
+      <Body bold center>
+        {perPlayer < 1 ? 'Escolha mais categorias para começar.' : `${selected.size} categorias · ${perPlayer} perguntas por pessoa`}
+      </Body>
+      <Row>
         <Button label="Voltar" onPress={() => router.replace('/')} />
+        <Button variant="primary" label="Começar 🥂" disabled={perPlayer < 1} onPress={start} style={styles.stretch} />
+      </Row>
+    </View>
+  );
+
+  return (
+    <Screen>
+      <Title>Quiz com amigos</Title>
+      <Card style={[styles.card, isWide && styles.columns]}>
+        {isWide ? (
+          <>
+            <View style={[styles.side, { gap: size(8) }]}>
+              {players}
+              {controls}
+            </View>
+            <View style={styles.main}>{categoryPicker}</View>
+          </>
+        ) : (
+          <>
+            {players}
+            {categoryPicker}
+            {controls}
+          </>
+        )}
       </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { justifyContent: 'flex-start' },
+  columns: { flexDirection: 'row' },
+  side: { flex: 2, justifyContent: 'space-between' },
+  main: { flex: 3 },
+  grow: { flexGrow: 1 },
+  stretch: { flexGrow: 1 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  names: { flexDirection: 'row', flexWrap: 'wrap' },
+  name: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center' },
+});

@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const colors = {
@@ -14,28 +14,31 @@ export const colors = {
   blush: '#f3d3d3',
 };
 
-/** Telas grandes na horizontal (TV, desktop) ampliam textos e espaçamentos. */
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Escala textos e espaçamentos pelo tamanho da tela, do celular à TV. */
 export function useScale() {
   const { width, height } = useWindowDimensions();
-  const isLarge = width > height && width >= 900 && height >= 500;
-  const factor = isLarge ? Math.min(width / 960, height / 540) : 1;
-  return { isLarge, size: (value: number) => Math.round(value * factor) };
+  const isWide = width > height;
+  const factor = clamp(isWide ? Math.min(width / 900, height / 560) : Math.min(width / 390, height / 780), 0.8, 4);
+  return { isWide, size: (value: number) => Math.round(value * factor) };
 }
 
-export function Screen({ children, top }: { children: ReactNode; top?: boolean }) {
+/** Ocupa a tela toda; só rola quando o conteúdo realmente não cabe. */
+export function Screen({ children }: { children: ReactNode }) {
   const { size } = useScale();
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.scroll, top && styles.scrollTop, { padding: size(12) }]} keyboardShouldPersistTaps="handled">
-        <View style={{ width: '100%', maxWidth: size(720), gap: size(10) }}>{children}</View>
+      <ScrollView contentContainerStyle={[styles.scroll, { padding: size(10), gap: size(8) }]} keyboardShouldPersistTaps="handled">
+        {children}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-export function Card({ children }: { children: ReactNode }) {
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { size } = useScale();
-  return <View style={[styles.card, { padding: size(16), gap: size(8), borderRadius: size(16) }]}>{children}</View>;
+  return <View style={[styles.card, { padding: size(12), gap: size(8), borderRadius: size(16) }, style]}>{children}</View>;
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -74,9 +77,10 @@ type ButtonProps = {
   selected?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, variant = 'chip', tone, selected, disabled, accessibilityLabel }: ButtonProps) {
+export function Button({ label, onPress, variant = 'chip', tone, selected, disabled, accessibilityLabel, style }: ButtonProps) {
   const { size } = useScale();
   const [focused, setFocused] = useState(false);
   const highlighted = variant === 'primary' || selected || tone === 'correct';
@@ -99,10 +103,11 @@ export function Button({ label, onPress, variant = 'chip', tone, selected, disab
         tone === 'wrong' && { backgroundColor: colors.blush },
         focused && styles.focused,
         (pressed || (disabled && !tone && variant === 'primary')) && { opacity: 0.6 },
+        style,
       ]}>
       <Text
         style={{
-          fontSize: size(variant === 'chip' ? 14 : 16),
+          fontSize: size(variant === 'chip' ? 14 : variant === 'option' ? 19 : 17),
           fontWeight: '700',
           textAlign: variant === 'option' ? 'left' : 'center',
           textDecorationLine: tone === 'wrong' ? 'line-through' : 'none',
@@ -132,9 +137,8 @@ export function Row({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
-  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  scrollTop: { justifyContent: 'flex-start' },
-  card: { backgroundColor: colors.card, borderTopWidth: 6, borderTopColor: colors.ruby },
+  scroll: { flexGrow: 1 },
+  card: { flexGrow: 1, justifyContent: 'center', backgroundColor: colors.card, borderTopWidth: 6, borderTopColor: colors.ruby },
   title: { color: colors.gold, fontWeight: '800', textAlign: 'center' },
   button: { backgroundColor: colors.sand, borderWidth: 2, borderColor: 'transparent', justifyContent: 'center' },
   option: { backgroundColor: '#fff', borderColor: '#d8ccb2' },
