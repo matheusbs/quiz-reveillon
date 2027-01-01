@@ -15,9 +15,9 @@ export default function HomeScreen() {
       <Title>Quiz de Réveillon</Title>
       <Card>
         <Body center>Todos jogam no mesmo aparelho, cada um na sua vez.</Body>
-        <View style={{ flexGrow: 1, flexDirection: isWide ? 'row' : 'column', gap: size(12) }}>
-          <Button variant="primary" label="Duelo do casal" style={{ flex: 1 }} onPress={() => router.push('/casal')} />
-          <Button variant="primary" label="Quiz com amigos" style={{ flex: 1 }} onPress={() => router.push('/amigos')} />
+        <View style={{ flexDirection: isWide ? 'row' : 'column', gap: size(12) }}>
+          <Button variant="primary" label="Duelo do casal" style={isWide && { flex: 1 }} onPress={() => router.push('/casal')} />
+          <Button variant="primary" label="Quiz com amigos" style={isWide && { flex: 1 }} onPress={() => router.push('/amigos')} />
         </View>
       </Card>
     </Screen>

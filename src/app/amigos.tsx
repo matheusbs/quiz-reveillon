@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MatchView } from '@/components/MatchView';
 import { Body, Button, Card, Field, Row, Screen, Title, useScale } from '@/components/ui';
@@ -20,6 +20,9 @@ export default function PartyScreen() {
   const [group, setGroup] = useState(categoryGroups[0]);
   const [config, setConfig] = useState<MatchConfig | null>(null);
   const { isWide, size } = useScale();
+  const { height } = useWindowDimensions();
+  // Altura fixa: a janela não muda ao trocar de aba, e sobra fundo em volta dela.
+  const listHeight = isWide ? Math.min(size(260), height * 0.48) : Math.min(size(210), height * 0.22);
 
   useEffect(() => {
     loadPartySettings().then(setSettings);
@@ -86,14 +89,13 @@ export default function PartyScreen() {
   );
 
   const categoryPicker = (
-    <View style={[styles.grow, { gap: size(6) }]}>
+    <View style={{ gap: size(6) }}>
       <Row>
         {categoryGroups.map((item) => (
           <Button key={item} label={item} selected={item === group} onPress={() => setGroup(item)} style={styles.stretch} />
         ))}
       </Row>
-      {/* Ocupa o espaço que sobrar; trocar de aba não move o resto da tela. */}
-      <View style={{ flexGrow: 1, minHeight: size(90) }}>
+      <View style={{ height: listHeight }}>
         <ScrollView key={group} nestedScrollEnabled style={StyleSheet.absoluteFill}>
           <Row>
             {inGroup.map((category) => {
@@ -145,7 +147,7 @@ export default function PartyScreen() {
   );
 
   return (
-    <Screen>
+    <Screen maxWidth={isWide ? 800 : 640}>
       <Title>Quiz com amigos</Title>
       <Card style={[styles.card, isWide && styles.columns]}>
         {isWide ? (
@@ -173,7 +175,6 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row' },
   side: { flex: 2, justifyContent: 'space-between' },
   main: { flex: 3 },
-  grow: { flexGrow: 1 },
   stretch: { flexGrow: 1 },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   names: { flexDirection: 'row', flexWrap: 'wrap' },

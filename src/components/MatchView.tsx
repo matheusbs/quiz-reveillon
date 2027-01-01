@@ -66,7 +66,7 @@ export function MatchView({ config, onExit }: { config: MatchConfig; onExit: () 
             <Body>{`${match.turnIndex + 1} / ${config.totalTurns}`}</Body>
           </Row>
           <Body singleLine>{turn.finished ? 'Resposta' : `${turn.stealing ? 'Roubo' : 'Vez'} de ${name(answeringPlayer(match))}`}</Body>
-          <View style={styles.question}>
+          <View style={[styles.question, { minHeight: size(44) }]}>
             <QuestionText>{turn.question.prompt}</QuestionText>
           </View>
           <Options match={match} onAnswer={answer} />
@@ -131,7 +131,7 @@ function Scoreboard({ match }: { match: Match }) {
 
 function QuestionText({ children }: { children: string }) {
   const { size } = useScale();
-  return <Text style={{ fontSize: size(28), fontWeight: '800', color: colors.ink, textAlign: 'center' }}>{children}</Text>;
+  return <Text style={{ fontSize: size(21), fontWeight: '800', color: colors.ink, textAlign: 'center' }}>{children}</Text>;
 }
 
 function Options({ match, onAnswer }: { match: Match; onAnswer: (option: string) => void }) {
@@ -142,9 +142,9 @@ function Options({ match, onAnswer }: { match: Match; onAnswer: (option: string)
     turn.options.slice(row * perRow, (row + 1) * perRow),
   );
   return (
-    <View style={[styles.options, { gap: size(8) }]}>
+    <View style={{ gap: size(8) }}>
       {rows.map((row, rowIndex) => (
-        <View key={rowIndex} style={[styles.optionRow, { gap: size(8), minHeight: size(44), maxHeight: size(120) }]}>
+        <View key={rowIndex} style={[styles.optionRow, { gap: size(8), minHeight: size(46) }]}>
           {row.map((option, column) => {
             const wrong = turn.wrongPicks.includes(option);
             const correct = turn.finished && option === turn.question.correct;
@@ -238,8 +238,7 @@ const styles = StyleSheet.create({
   score: { flexGrow: 1, flexBasis: 100, borderWidth: 2, borderColor: '#ffffff30' },
   scoreActive: { borderColor: colors.gold, backgroundColor: '#f2c14e22' },
   points: { color: colors.gold, fontWeight: '900', textAlign: 'center' },
-  question: { flexGrow: 1, justifyContent: 'center' },
-  options: { flexGrow: 2 },
-  optionRow: { flexGrow: 1, flexDirection: 'row' },
+  question: { justifyContent: 'center' },
+  optionRow: { flexDirection: 'row' },
   option: { flex: 1 },
 });

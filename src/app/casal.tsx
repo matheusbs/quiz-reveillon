@@ -34,7 +34,7 @@ export default function CoupleScreen() {
   return (
     <Screen>
       <Title>Duelo do casal</Title>
-      <Card style={{ justifyContent: 'space-evenly' }}>
+      <Card>
         <Body bold>Quem gosta de Berserk e Solo Leveling</Body>
         <Row>
           <Field accessibilityLabel="Seu nome" placeholder="Seu nome" maxLength={MAX_NAME_LENGTH} value={names[0]} onChangeText={(value) => rename(0, value)} />
