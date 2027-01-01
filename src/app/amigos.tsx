@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { ScrollView } from 'react-native';
 
 import { MatchView } from '@/components/MatchView';
-import { Body, Button, Card, Field, Row, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Field, Row, Screen, Title, useScale } from '@/components/ui';
 import { categories, categoryGroups } from '@/game/bank';
 import { MatchConfig, maxTurnsPerPlayer, MIN_PLAYERS_FOR_PARTY_CARDS } from '@/game/rules';
 import {
@@ -18,6 +19,7 @@ export default function PartyScreen() {
   const [settings, setSettings] = useState<PartySettings | null>(null);
   const [group, setGroup] = useState(categoryGroups[0]);
   const [config, setConfig] = useState<MatchConfig | null>(null);
+  const { size } = useScale();
 
   useEffect(() => {
     loadPartySettings().then(setSettings);
@@ -55,7 +57,7 @@ export default function PartyScreen() {
     });
 
   return (
-    <Screen>
+    <Screen top>
       <Title>Quiz com amigos</Title>
       <Card>
         <Row>
@@ -89,20 +91,23 @@ export default function PartyScreen() {
             <Button key={item} label={item} selected={item === group} onPress={() => setGroup(item)} />
           ))}
         </Row>
-        <Row>
-          {inGroup.map((category) => {
-            const checked = selected.has(category.name);
-            return (
-              <Button
-                key={category.name}
-                label={`${checked ? '✓ ' : ''}${category.name} (${category.questions.length})`}
-                accessibilityLabel={category.name}
-                selected={checked}
-                onPress={() => toggle([category.name], !checked)}
-              />
-            );
-          })}
-        </Row>
+        {/* Altura fixa: trocar de aba não move o resto da tela. */}
+        <ScrollView key={group} nestedScrollEnabled style={{ height: size(200) }}>
+          <Row>
+            {inGroup.map((category) => {
+              const checked = selected.has(category.name);
+              return (
+                <Button
+                  key={category.name}
+                  label={`${category.name} (${category.questions.length})`}
+                  accessibilityLabel={category.name}
+                  selected={checked}
+                  onPress={() => toggle([category.name], !checked)}
+                />
+              );
+            })}
+          </Row>
+        </ScrollView>
         <Row>
           <Button label="Marcar aba toda" onPress={() => toggle(inGroup.map((category) => category.name), true)} />
           <Button label="Desmarcar aba" onPress={() => toggle(inGroup.map((category) => category.name), false)} />
